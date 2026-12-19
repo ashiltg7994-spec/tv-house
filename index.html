@@ -220,6 +220,14 @@
       { id: 'hin', label: 'Hindi', url: 'https://iptv-org.github.io/iptv/languages/hin.m3u' },
       { id: 'eng', label: 'English', url: 'https://iptv-org.github.io/iptv/languages/eng.m3u' },
       { id: 'kids', label: 'Kids', url: 'https://iptv-org.github.io/iptv/categories/kids.m3u' },
+      { id: 'en-movies', label: 'English Movies', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
+      { id: 'en-kids', label: 'English Kids', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
+      { id: 'en-music', label: 'English Music', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
+      { id: 'hi-music', label: 'Hindi Music', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
+      { id: 'ta-music', label: 'Tamil Music', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
+      { id: 'ml-music', label: 'Malayalam Music', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
+      { id: 'en-sports', label: 'English Sports', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
+      { id: 'hi-sports', label: 'Hindi Sports', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
       { id: 'fav', label: 'Favorites', url: null }
     ];
 
@@ -267,9 +275,10 @@
         if (line.startsWith('#EXTINF:')) {
           const group = (line.match(/group-title="([^"]*)"/) || [])[1] || fallbackCat;
           const logo = (line.match(/tvg-logo="([^"]*)"/) || [])[1] || '';
+          const country = (line.match(/tvg-country="([^"]*)"/) || [])[1] || '';
           const comma = line.lastIndexOf(',');
           const name = comma >= 0 ? line.slice(comma + 1).trim() : `Channel ${out.length + 1}`;
-          pending = { name, category: group, logo };
+          pending = { name, category: group, logo, country };
         } else if (!line.startsWith('#') && isSafeUrl(line)) {
           const base = pending || { name: `Channel ${out.length + 1}`, category: fallbackCat, logo: '' };
           out.push({ id: `${fallbackCat}-${out.length}-${base.name}`, ...base, url: line });
@@ -277,6 +286,20 @@
         }
       }
       return out;
+    }
+
+    function filterSpecialTab(tabId, channels) {
+      const rules = {
+        'en-movies': ch => /great! movies|sbs world movies/i.test(ch.name),
+        'en-kids': ch => /^(abc kids|abc me|cbbc|cbeebies|pop)(\\b|\\s)/i.test(ch.name),
+        'en-music': ch => /^(now 70s|now 80s|now rock|music channel|deluxe music)(\\b|\\s|$)/i.test(ch.name),
+        'hi-music': ch => /^(9xm|zoom|mtv beats|b4u music|zee music|mastiii|mohua|sangeet)/i.test(ch.name),
+        'ta-music': ch => /^(isaiaruvi|sun music|kalaignar isaiaruvi|adithya music|jaya max|raj musix)/i.test(ch.name),
+        'ml-music': ch => /^(kappa tv|music mojo|surya music|mazhavil manorama music)/i.test(ch.name),
+        'en-sports': ch => /^(stadium|unbeaten sports|sport – pluto tv|sport - pluto tv)$/i.test(ch.name),
+        'hi-sports': ch => /^(dd sports|sports18|star sports|sony sports|ten sports|eurosport india)/i.test(ch.name)
+      };
+      return rules[tabId] ? channels.filter(rules[tabId]) : channels;
     }
 
     async function loadTab(tabId, force = false) {
@@ -306,11 +329,11 @@
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
-        const parsed = parseM3U(text, tab.label);
-        if (!parsed.length) throw new Error('Empty playlist');
+        const parsed = filterSpecialTab(tabId, parseM3U(text, tab.label));
+        if (!parsed.length && !['en-movies','en-kids','en-music','hi-music','ta-music','ml-music','en-sports','hi-sports'].includes(tabId)) throw new Error('Empty playlist');
         channelsByTab[tabId] = parsed;
         currentList = parsed;
-        statusText.textContent = `${tab.label}: ${parsed.length} channels`;
+        statusText.textContent = parsed.length ? `${tab.label}: ${parsed.length} channels` : `${tab.label}: No matching channels in this source`;
         renderChannels();
         if (parsed[0]) playChannel(parsed[0]);
       } catch (e) {
