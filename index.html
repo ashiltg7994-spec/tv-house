@@ -176,9 +176,35 @@
       header { gap: 7px; }
       .tabs { flex-basis: 100%; order: 5; }
       .search { width: auto; }
-      main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(190px, 42dvh) minmax(240px, 1fr); gap: 8px; padding: 8px; }
-      .channels { min-height: 0; }
+      main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 0.9fr) minmax(220px, 1.1fr); gap: 8px; padding: 8px; }
+      .channels { min-height: 0; overflow-y: auto; }
       .player-col { min-height: 0; }
+    }
+    :fullscreen body { height: 100%; width: 100%; }
+    :fullscreen main {
+      grid-template-columns: minmax(220px, 34%) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      min-height: 0; height: calc(100% - 78px); overflow: hidden;
+    }
+    :fullscreen .channels { min-height: 0; overflow-y: auto; }
+    :fullscreen .player-col { min-width: 0; min-height: 0; }
+    :fullscreen .video-box { min-height: 0; }
+    @media (max-width: 780px) {
+      :fullscreen header { padding: 4px 8px; gap: 5px; }
+      :fullscreen .brand { font-size: 14px; }
+      :fullscreen .tabs { flex-basis: 100%; order: 5; }
+      :fullscreen main {
+        grid-template-columns: minmax(155px, 38%) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        height: calc(100% - 72px); padding: 6px; gap: 6px;
+      }
+      :fullscreen .channel-card { padding: 6px; gap: 6px; }
+      :fullscreen .logo { width: 28px; height: 28px; }
+      :fullscreen .ch-name { font-size: 11px; }
+      :fullscreen .ch-cat { font-size: 10px; }
+      :fullscreen .controls { flex-wrap: wrap; gap: 4px; padding: 5px; }
+      :fullscreen .controls .btn { padding: 5px 6px; font-size: 10px; }
+      :fullscreen .info-panel { padding: 6px 8px; }
     }
   </style>
 </head>
@@ -497,10 +523,22 @@
         try { await video.requestPictureInPicture(); } catch {}
       }
     };
-    document.getElementById('fsBtn').onclick = () => {
-      if (!document.fullscreenElement) videoBox.requestFullscreen?.().catch(() => {});
-      else document.exitFullscreen?.().catch(() => {});
+    document.getElementById('fsBtn').onclick = async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+          try { await screen.orientation?.lock?.('landscape'); } catch {}
+        } else {
+          await document.exitFullscreen();
+          try { screen.orientation?.unlock?.(); } catch {}
+        }
+      } catch (e) {
+        statusText.textContent = 'Fullscreen is not supported by this browser. Try the browser menu.';
+      }
     };
+    document.addEventListener('fullscreenchange', () => {
+      document.getElementById('fsBtn').textContent = document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen';
+    });
     document.getElementById('retryBtn').onclick = () => currentChannel && playChannel(currentChannel);
     document.getElementById('nextBtn').onclick = nextChannel;
     document.getElementById('autoSkipBtn').onclick = () => { autoSkip = !autoSkip; savePrefs(); };
