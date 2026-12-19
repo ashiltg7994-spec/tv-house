@@ -291,8 +291,8 @@
     function filterSpecialTab(tabId, channels) {
       const rules = {
         'en-movies': ch => /great! movies|sbs world movies/i.test(ch.name),
-        'en-kids': ch => /^(abc kids|abc me|cbbc|cbeebies|pop)(\\b|\\s)/i.test(ch.name),
-        'en-music': ch => /^(now 70s|now 80s|now rock|music channel|deluxe music)(\\b|\\s|$)/i.test(ch.name),
+        'en-kids': ch => /^(abc kids|abc me|cbbc|cbeebies|pop)(\b|\s)/i.test(ch.name),
+        'en-music': ch => /^(now 70s|now 80s|now rock|music channel|deluxe music)(\b|\s|$)/i.test(ch.name),
         'hi-music': ch => /^(9xm|zoom|mtv beats|b4u music|zee music|mastiii|mohua|sangeet)/i.test(ch.name),
         'ta-music': ch => /^(isaiaruvi|sun music|kalaignar isaiaruvi|adithya music|jaya max|raj musix)/i.test(ch.name),
         'ml-music': ch => /^(kappa tv|music mojo|surya music|mazhavil manorama music)/i.test(ch.name),
