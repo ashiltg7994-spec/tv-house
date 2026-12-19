@@ -172,6 +172,41 @@
     .info-panel p { font-size: 12px; color: var(--muted); word-break: break-all; }
     .empty { color: var(--muted); font-size: 13px; padding: 16px; text-align: center; }
 
+
+    /* Professional interface refinements */
+    header { padding: 12px 16px; gap: 12px; background: #101010; }
+    .brand { font-size: 20px; letter-spacing: 1px; }
+    .tabs { gap: 8px; padding: 5px 0 7px; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { border-radius: 999px; padding: 8px 15px; border-color: #292929; transition: background .18s ease, transform .18s ease; }
+    .tab:hover, .btn:hover { border-color: #555; transform: translateY(-1px); }
+    .tab.active { box-shadow: 0 5px 18px var(--red-glow); }
+    .search { border-radius: 999px; padding: 9px 14px; font-size: 13px; }
+    main { gap: 16px; padding: 16px; }
+    .channels { gap: 9px; padding: 2px 5px 2px 0; }
+    .channel-card { padding: 11px; border-radius: 12px; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
+    .channel-card:hover { border-color: #444; transform: translateX(2px); }
+    .logo { width: 40px; height: 40px; }
+    .ch-name { font-size: 14px; }
+    .ch-cat { margin-top: 3px; text-transform: capitalize; }
+    .video-box { border: 1px solid #292929; border-radius: 16px; box-shadow: 0 12px 35px rgba(0,0,0,.28); }
+    .controls { padding: 12px; gap: 9px; }
+    .btn { border-color: #303030; padding: 8px 12px; }
+    .info-panel { border-radius: 14px; padding: 15px 17px; }
+    .info-panel h3 { font-size: 16px; }
+    .empty { border: 1px dashed #333; border-radius: 12px; line-height: 1.5; }
+    @media (max-width: 780px) {
+      header { padding: 9px 10px; gap: 8px; }
+      .brand { font-size: 17px; }
+      .tabs { gap: 6px; }
+      .tab { padding: 7px 12px; }
+      main { gap: 8px; padding: 8px; }
+      .channel-card { padding: 8px; }
+      .logo { width: 34px; height: 34px; }
+      .ch-name { font-size: 12px; }
+      .info-panel { padding: 10px 12px; }
+    }
+
     @media (max-width: 780px) {
       header { gap: 7px; }
       .tabs { flex-basis: 100%; order: 5; }
@@ -249,23 +284,14 @@
 
   <script>
     const PLAYLISTS = [
-      { id: 'all', label: 'All', url: 'https://iptv-org.github.io/iptv/countries/in.m3u' },
+      { id: 'all', label: 'India', url: 'https://iptv-org.github.io/iptv/countries/in.m3u' },
       { id: 'mal', label: 'Malayalam', url: 'https://iptv-org.github.io/iptv/languages/mal.m3u' },
       { id: 'tam', label: 'Tamil', url: 'https://iptv-org.github.io/iptv/languages/tam.m3u' },
       { id: 'hin', label: 'Hindi', url: 'https://iptv-org.github.io/iptv/languages/hin.m3u' },
       { id: 'eng', label: 'English', url: 'https://iptv-org.github.io/iptv/languages/eng.m3u' },
       { id: 'kids', label: 'Kids', url: 'https://iptv-org.github.io/iptv/categories/kids.m3u' },
-      { id: 'en-movies', label: 'English Movies', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
-      { id: 'en-kids', label: 'English Kids', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
-      { id: 'en-music', label: 'English Music', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
-      { id: 'hi-music', label: 'Hindi Music', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
-      { id: 'ta-music', label: 'Tamil Music', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
-      { id: 'ml-music', label: 'Malayalam Music', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
-      { id: 'en-sports', label: 'English Sports', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
-      { id: 'hi-sports', label: 'Hindi Sports', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8' },
       { id: 'fav', label: 'Favorites', url: null }
     ];
-
     const ASPECTS = ['fit', 'fill', 'zoom'];
     let activeTab = 'mal';
     let channelsByTab = {};
@@ -275,6 +301,7 @@
     let aspectIdx = 0;
     let errorStreak = 0;
     let tabLoadToken = 0;
+    const failedChannelIds = new Set();
 
     let savedFavs = JSON.parse(localStorage.getItem('tvh_fav_channels') || '{}');
     let autoSkip = localStorage.getItem('tvh_autoskip') === '1';
@@ -324,20 +351,6 @@
       return out;
     }
 
-    function filterSpecialTab(tabId, channels) {
-      const rules = {
-        'en-movies': ch => /great! movies|sbs world movies/i.test(ch.name),
-        'en-kids': ch => /^(abc kids|abc me|cbbc|cbeebies|pop)(\b|\s)/i.test(ch.name),
-        'en-music': ch => /^(now 70s|now 80s|now rock|music channel|deluxe music)(\b|\s|$)/i.test(ch.name),
-        'hi-music': ch => /^(9xm|zoom|mtv beats|b4u music|zee music|mastiii|mohua|sangeet)/i.test(ch.name),
-        'ta-music': ch => /^(isaiaruvi|sun music|kalaignar isaiaruvi|adithya music|jaya max|raj musix)/i.test(ch.name),
-        'ml-music': ch => /^(kappa tv|music mojo|surya music|mazhavil manorama music)/i.test(ch.name),
-        'en-sports': ch => /^(stadium|unbeaten sports|sport – pluto tv|sport - pluto tv)$/i.test(ch.name),
-        'hi-sports': ch => /^(dd sports|sports18|star sports|sony sports|ten sports|eurosport india)/i.test(ch.name)
-      };
-      return rules[tabId] ? channels.filter(rules[tabId]) : channels;
-    }
-
     async function loadTab(tabId, force = false) {
       const requestToken = ++tabLoadToken;
       activeTab = tabId;
@@ -376,7 +389,8 @@
         if (!res.ok) throw new Error(`Playlist server returned HTTP ${res.status}`);
         const playlistText = await res.text();
         if (requestToken !== tabLoadToken) return;
-        const parsed = filterSpecialTab(tabId, parseM3U(playlistText, tab.label));
+        const parsed = parseM3U(playlistText, tab.label);
+        failedChannelIds.clear();
         channelsByTab[tabId] = parsed;
         currentList = parsed;
         statusText.textContent = parsed.length ? `${tab.label}: ${parsed.length} channels` : `${tab.label}: no matching channels found in this playlist`;
@@ -428,7 +442,8 @@
 
     function handleStreamError(msg) {
       errorStreak++;
-      errorText.textContent = `Stream unavailable (${msg})`;
+      if (currentChannel) { failedChannelIds.add(currentChannel.id); renderChannels(); }
+      errorText.textContent = 'This stream is unavailable. Try another channel.';
       errorBox.style.display = 'flex';
       if (autoSkip && errorStreak < 6) {
         setTimeout(() => nextChannel(), 800);
@@ -436,9 +451,10 @@
     }
 
     function filteredList() {
+      const available = currentList.filter(c => !failedChannelIds.has(c.id));
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      if (!q) return currentList;
-      return currentList.filter(c => c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q));
+      if (!q) return available;
+      return available.filter(c => c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q));
     }
 
     function stepChannel(delta) {
@@ -469,7 +485,7 @@
       const list = filteredList();
       listEl.innerHTML = '';
       if (!list.length) {
-        listEl.innerHTML = '<div class="empty">No channels found</div>';
+        listEl.innerHTML = '<div class="empty">No available channels. Try another category or reload.</div>';
         return;
       }
       list.forEach(ch => {
