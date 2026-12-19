@@ -5,8 +5,5 @@
   "display": "standalone",
   "background_color": "#0a0a0a",
   "theme_color": "#e50914",
-  "orientation": "landscape",
-  "icons": [
-    { "src": "./assets/tv-house-logo.webp", "sizes": "512x512", "type": "image/webp" }
-  ]
+  "orientation": "landscape"
 }
