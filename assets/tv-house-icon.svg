@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#242426"/><stop offset="1" stop-color="#080809"/></linearGradient>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect x="16" y="16" width="480" height="480" rx="86" fill="#050506"/>
+<rect x="33" y="33" width="446" height="446" rx="75" fill="url(#bg)" stroke="#55565a" stroke-width="2"/>
+<g fill="none" stroke="#ff343e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+ <path d="M104 224 L255 102 L407 224 L393 242 L255 133 L117 242 Z"/>
+ <path d="M307 143 V116 H332 V163"/>
+ <rect x="143" y="190" width="226" height="177" rx="20"/>
+ <path d="M170 368 L156 390 M341 368 L355 390"/>
+ <path d="M220 248 Q197 278 220 309 M292 248 Q315 278 292 309" stroke-width="5"/>
+ <path d="M231 260 Q214 278 231 297 M281 260 Q298 278 281 297" stroke-width="5"/>
+ <path d="M251 263 L251 295 L276 279 Z" fill="#ff343e" stroke-width="2"/>
+</g>
+<circle cx="345" cy="350" r="4" fill="#ff343e"/>
+<text x="256" y="432" font-family="Arial,sans-serif" font-size="45" font-weight="700" text-anchor="middle"><tspan fill="#fff">TV </tspan><tspan fill="#ef2632">HOUSE</tspan></text>
+<path d="M420 400 L432 420 L451 430 L432 440 L420 460 L408 440 L389 430 L408 420 Z" fill="#55565a" opacity=".75"/>
+</svg>
