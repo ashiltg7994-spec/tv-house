@@ -41,12 +41,17 @@
     .brand { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 18px; letter-spacing: 0.5px; }
     .brand span { color: var(--red); }
     .tabs {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      flex: 1;
-      scrollbar-width: none;
+      display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden;
+      flex: 1 1 100%; min-width: 0; width: 100%; order: 3;
+      padding: 2px 0 4px; scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
     }
+    .tabs .tab { flex: 0 0 auto; }
+    header > .brand { flex: 0 0 auto; }
+    header > .search { flex: 1 1 150px; min-width: 0; }
+    header > #autoSkipBtn, header > #customUrlBtn { flex: 0 0 auto; }
+    .channel-card { width: 100%; }
+    .channel-card:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     .tab, .btn, .focusable {
       background: var(--surface-2);
       color: var(--text);
@@ -168,7 +173,12 @@
     .empty { color: var(--muted); font-size: 13px; padding: 16px; text-align: center; }
 
     @media (max-width: 780px) {
-      main { grid-template-columns: 1fr; grid-template-rows: 42dvh 1fr; }
+      header { gap: 7px; }
+      .tabs { flex-basis: 100%; order: 5; }
+      .search { width: auto; }
+      main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(190px, 42dvh) minmax(240px, 1fr); gap: 8px; padding: 8px; }
+      .channels { min-height: 0; }
+      .player-col { min-height: 0; }
     }
   </style>
 </head>
@@ -238,6 +248,7 @@
     let hls = null;
     let aspectIdx = 0;
     let errorStreak = 0;
+    let tabLoadToken = 0;
 
     let savedFavs = JSON.parse(localStorage.getItem('tvh_fav_channels') || '{}');
     let autoSkip = localStorage.getItem('tvh_autoskip') === '1';
@@ -302,15 +313,23 @@
     }
 
     async function loadTab(tabId, force = false) {
+      const requestToken = ++tabLoadToken;
       activeTab = tabId;
       renderTabs();
       const tab = PLAYLISTS.find(t => t.id === tabId);
+      if (!tab) return;
 
       if (tabId === 'fav') {
         currentList = Object.values(savedFavs);
         statusText.textContent = `Favorites: ${currentList.length} channels`;
         renderChannels();
         if (currentList[0]) playChannel(currentList[0]);
+        else {
+          currentChannel = null;
+          document.getElementById('nowPlaying').textContent = 'Select a channel';
+          document.getElementById('infoTitle').textContent = 'No favorites yet';
+          video.pause(); video.removeAttribute('src'); video.load();
+        }
         return;
       }
 
@@ -323,23 +342,35 @@
         return;
       }
 
-      statusText.textContent = `Loading ${tab.label}...`;
+      currentList = [];
+      renderChannels();
+      statusText.textContent = `Loading ${tab.label} channels...`;
       try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        const parsed = filterSpecialTab(tabId, parseM3U(text, tab.label));
-        if (!parsed.length && !['en-movies','en-kids','en-music','hi-music','ta-music','ml-music','en-sports','hi-sports'].includes(tabId)) throw new Error('Empty playlist');
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`Playlist server returned HTTP ${res.status}`);
+        const playlistText = await res.text();
+        if (requestToken !== tabLoadToken) return;
+        const parsed = filterSpecialTab(tabId, parseM3U(playlistText, tab.label));
         channelsByTab[tabId] = parsed;
         currentList = parsed;
-        statusText.textContent = parsed.length ? `${tab.label}: ${parsed.length} channels` : `${tab.label}: No matching channels in this source`;
+        statusText.textContent = parsed.length ? `${tab.label}: ${parsed.length} channels` : `${tab.label}: no matching channels found in this playlist`;
         renderChannels();
         if (parsed[0]) playChannel(parsed[0]);
+        else {
+          currentChannel = null;
+          document.getElementById('nowPlaying').textContent = 'No channel selected';
+          document.getElementById('infoTitle').textContent = tab.label;
+          document.getElementById('infoUrl').textContent = url;
+          video.pause(); video.removeAttribute('src'); video.load();
+        }
       } catch (e) {
-        statusText.textContent = `Failed to load ${tab.label}: ${e.message}`;
-        currentList = [{ id: 'demo', name: 'HLS Demo Stream', category: 'Demo', logo: '', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' }];
+        if (requestToken !== tabLoadToken) return;
+        currentList = [];
         renderChannels();
-        playChannel(currentList[0]);
+        statusText.textContent = `Could not load ${tab.label}: ${e.message}. Check your connection and tap the tab again.`;
+        document.getElementById('nowPlaying').textContent = 'Playlist unavailable';
+        document.getElementById('infoTitle').textContent = tab.label;
+        document.getElementById('infoUrl').textContent = url;
       }
     }
 
@@ -416,9 +447,12 @@
         return;
       }
       list.forEach(ch => {
-        const card = document.createElement('button');
+        const card = document.createElement('div');
         card.className = `channel-card focusable ${ch.id === currentChannel?.id ? 'active' : ''}`;
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
         card.onclick = () => { errorStreak = 0; playChannel(ch); };
+        card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); errorStreak = 0; playChannel(ch); } };
 
         const logo = isSafeUrl(ch.logo)
           ? `<img class="logo" src="${escapeHtml(ch.logo)}" onerror="this.style.display='none'" />`
