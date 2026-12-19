@@ -36,7 +36,7 @@ jobs:
           mkdir -p www
           cp index.html www/
           cp manifest.webmanifest www/
-          cp -r assets www/
+          if [ -d assets ]; then cp -r assets www/; fi
           npm init -y
           npm install @capacitor/core@7 @capacitor/android@7 @capacitor/cli@7
           cat > capacitor.config.json <<'EOF'
